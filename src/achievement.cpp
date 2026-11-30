@@ -1,4 +1,3 @@
-// achievement.cpp — проверка, ввод и вывод записей о достижениях.
 #include "achievement.h"
 
 #include <cctype>
@@ -97,6 +96,9 @@ std::string checkFullName(const std::string& text) {
     if (containsDigit(text)) {
         return "ФИО не может содержать цифры";
     }
+    if (text.find('|') != std::string::npos) {
+        return "символ «|» не допускается";
+    }
     return "";
 }
 
@@ -111,6 +113,9 @@ std::string checkGroup(const std::string& text) {
         dashPosition == text.size() - 1) {
         return "ожидается формат «буквы-цифры», например АБс-524";
     }
+    if (text.find('|') != std::string::npos) {
+        return "символ «|» не допускается";
+    }
     return "";
 }
 
@@ -120,11 +125,15 @@ std::string checkTitle(const std::string& text) {
         return "название должно содержать от " + std::to_string(TITLE_MIN_LENGTH) +
                " до " + std::to_string(TITLE_MAX_LENGTH) + " символов";
     }
+    // Символ «|» разделяет поля в строке, которая подписывается электронной подписью.
+    if (text.find('|') != std::string::npos) {
+        return "символ «|» не допускается";
+    }
     return "";
 }
 
 std::string checkDate(const std::string& text, Date& resultDate) {
-    // Формат строго ДД.ММ.ГГГГ: 10 символов, точки на 3-й и 6-й позициях.
+
     if (text.size() != 10 || text[2] != '.' || text[5] != '.') {
         return "ожидается формат ДД.ММ.ГГГГ, например 15.10.2026";
     }
@@ -188,8 +197,8 @@ Achievement makeEmptyAchievement() {
     return record;
 }
 
-// Общая схема ввода текстового поля: запрос → проверка → при ошибке
-// сообщение с названием поля и повтор. «0» отменяет всю операцию.
+// Общая схема ввода текстового поля: запрос -> проверка -> при ошибке
+// сообщение с названием поля и повтор.
 static std::string readCheckedText(Field field, const std::string& prompt,
                                    std::string (*checkFunction)(const std::string&)) {
     while (true) {
@@ -202,11 +211,12 @@ static std::string readCheckedText(Field field, const std::string& prompt,
             return text;
         }
         std::cout << "Ошибка в поле «" << fieldName(field) << "»: " << error
-                  << ".\nПовторите ввод или введите 0 для отмены операции.\n";
+                  << "." << std::endl << "Повторите ввод или введите 0 для отмены операции."
+                  << std::endl;
     }
 }
 
-// Ввод числа из ограниченного списка. «0» отменяет операцию.
+// Ввод числа из ограниченного списка.
 static int readChoice(Field field, const std::string& prompt, int maxValue) {
     const std::string errorMessage = "Ошибка в поле «" + fieldName(field) +
                                      "»: выберите номер от 1 до " +
@@ -241,9 +251,12 @@ void inputField(Achievement& record, Field field) {
         case Field::Category: {
             std::cout << "Категории: ";
             for (int category = 1; category <= CATEGORY_COUNT; ++category) {
-                std::cout << category << " — " << categoryName(category)
-                          << (category < CATEGORY_COUNT ? "; " : "\n");
+                if (category > 1) {
+                    std::cout << "; ";
+                }
+                std::cout << category << " — " << categoryName(category);
             }
+            std::cout << std::endl;
             record.category =
                 static_cast<std::uint8_t>(readChoice(field, "Категория (1–5): ", CATEGORY_COUNT));
             break;
@@ -257,9 +270,12 @@ void inputField(Achievement& record, Field field) {
         case Field::Level: {
             std::cout << "Уровни: ";
             for (int level = 1; level <= LEVEL_COUNT; ++level) {
-                std::cout << level << " — " << levelName(level)
-                          << (level < LEVEL_COUNT ? "; " : "\n");
+                if (level > 1) {
+                    std::cout << "; ";
+                }
+                std::cout << level << " — " << levelName(level);
             }
+            std::cout << std::endl;
             record.level =
                 static_cast<std::uint8_t>(readChoice(field, "Уровень (1–5): ", LEVEL_COUNT));
             break;
@@ -277,7 +293,8 @@ void inputField(Achievement& record, Field field) {
                     break;
                 }
                 std::cout << "Ошибка в поле «" << fieldName(field) << "»: " << error
-                          << ".\nПовторите ввод или введите 0 для отмены операции.\n";
+                          << "." << std::endl << "Повторите ввод или введите 0 для отмены операции."
+                          << std::endl;
             }
             break;
         }
@@ -290,7 +307,7 @@ void inputField(Achievement& record, Field field) {
 }
 
 Achievement inputAchievement() {
-    std::cout << "Введите данные достижения. Для отмены введите 0 в любом поле.\n";
+    std::cout << "Введите данные достижения. Для отмены введите 0 в любом поле." << std::endl;
     Achievement record = makeEmptyAchievement();
     for (int fieldNumber = 1; fieldNumber <= FIELD_COUNT; ++fieldNumber) {
         inputField(record, static_cast<Field>(fieldNumber));
@@ -346,7 +363,8 @@ std::string dateToString(const Date& date) {
 
 void printTableHeader() {
     con::printRule(100);
-    std::cout << "Рег.№ | Зачётка | ФИО | Группа | Категория | Уровень | Дата | Баллы | ЭП\n";
+    std::cout << "Рег.№ | Зачётка | ФИО | Группа | Категория | Уровень | Дата | Баллы | ЭП"
+              << std::endl;
     con::printRule(100);
 }
 
@@ -360,6 +378,6 @@ void printTableRow(const Achievement& record) {
               << getText(record.fullName, FULL_NAME_SIZE) << " | "
               << getText(record.group, GROUP_SIZE) << " | " << categoryName(record.category)
               << " | " << levelName(record.level) << " | " << dateToString(record.date) << " | "
-              << record.points << " | " << (record.isSigned ? "да" : "нет") << "\n";
-    std::cout << "      Достижение: " << getText(record.title, TITLE_SIZE) << "\n";
+              << record.points << " | " << (record.isSigned ? "да" : "нет") << std::endl;
+    std::cout << "      Достижение: " << getText(record.title, TITLE_SIZE) << std::endl;
 }

@@ -1,5 +1,3 @@
-// Добавление, изменение, удаление и поиск работают с файлом напрямую:
-// записи читаются по одной, без загрузки в массив.
 #include "record_ops.h"
 
 #include <algorithm>
@@ -12,17 +10,19 @@
 #include "console_io.h"
 #include "errors.h"
 #include "record_file.h"
+#include "sha256.h"
+#include "signature.h"
 
 namespace ops {
 
 static void printNotReady(const std::string& operationName) {
-    std::cout << "Функция «" << operationName << "» находится в разработке.\n";
+    std::cout << "Функция «" << operationName << "» находится в разработке." << std::endl;
 }
 
 // Вывод всех не удалённых записей файла таблицей.
 static void showFile(const std::string& path, FileKind kind) {
     RecordFile file(path, kind, RecordFile::Mode::ReadOnly);
-    std::cout << "\n" << fileKindName(kind) << " («" << path << "»)\n";
+    std::cout << std::endl << fileKindName(kind) << " («" << path << "»)" << std::endl;
     std::size_t shownCount = 0;
     for (std::size_t position = 0; position < file.recordCount(); ++position) {
         const Achievement record = file.read(position);
@@ -36,10 +36,10 @@ static void showFile(const std::string& path, FileKind kind) {
         ++shownCount;
     }
     if (shownCount == 0) {
-        std::cout << "Файл не содержит записей.\n";
+        std::cout << "Файл не содержит записей." << std::endl;
     } else {
         con::printRule(100);
-        std::cout << "Всего записей: " << shownCount << "\n";
+        std::cout << "Всего записей: " << shownCount << std::endl;
     }
 }
 
@@ -62,7 +62,6 @@ static std::size_t countActiveRecords(RecordFile& file) {
 }
 
 // Последовательный поиск записи по регистрационному номеру.
-// true — запись найдена, её позиция в файле записывается в foundPosition.
 static bool findPositionById(RecordFile& file, std::uint32_t id, std::size_t& foundPosition) {
     for (std::size_t position = 0; position < file.recordCount(); ++position) {
         const Achievement record = file.read(position);
@@ -75,7 +74,6 @@ static bool findPositionById(RecordFile& file, std::uint32_t id, std::size_t& fo
 }
 
 // Запрашивает регистрационный номер, пока не будет введён существующий.
-// Регистрационный номер уникален, поэтому запись выбирается однозначно.
 static std::size_t chooseRecord(RecordFile& file, const std::string& prompt) {
     while (true) {
         const int id = con::readInt(prompt, 0, 999999999,
@@ -88,16 +86,16 @@ static std::size_t chooseRecord(RecordFile& file, const std::string& prompt) {
             return position;
         }
         std::cout << "Запись с регистрационным номером " << id
-                  << " не найдена. Повторите ввод или введите 0 для отмены.\n";
+                  << " не найдена. Повторите ввод или введите 0 для отмены." << std::endl;
     }
 }
 
-// Дата в виде числа ГГГГММДД — так даты удобно сравнивать.
+// Дата в виде числа ГГГГММДД
 static int dateToNumber(const Date& date) {
     return date.year * 10000 + date.month * 100 + date.day;
 }
 
-// Ввод даты с проверкой. «0» отменяет операцию.
+// Ввод даты с проверкой.
 static Date readDate(const std::string& prompt) {
     while (true) {
         const std::string text = con::readLine(prompt);
@@ -109,7 +107,7 @@ static Date readDate(const std::string& prompt) {
         if (error.empty()) {
             return date;
         }
-        std::cout << "Ошибка: " << error << ".\n";
+        std::cout << "Ошибка: " << error << "." << std::endl;
     }
 }
 
@@ -119,7 +117,7 @@ void createSourceFile() {
     ensureDataDirectory();
 
     if (fileExists(cfg::SOURCE_FILE)) {
-        std::cout << "Исходный файл уже существует.\n";
+        std::cout << "Исходный файл уже существует." << std::endl;
         if (!con::confirm("Создать новый файл? Все прежние записи будут потеряны")) {
             throw OperationCancelled();
         }
@@ -133,15 +131,16 @@ void createSourceFile() {
     {
         RecordFile newFile(temporaryPath, FileKind::Source, RecordFile::Mode::ReadWrite);
         while (true) {
-            std::cout << "\n--- Запись " << enteredCount + 1 << " ---\n";
+            std::cout << std::endl << "--- Запись " << enteredCount + 1 << " ---" << std::endl;
             try {
                 Achievement record = inputAchievement();
                 record.id = newFile.takeNextId();
                 newFile.append(record);
                 ++enteredCount;
-                std::cout << "Запись принята, регистрационный номер: " << record.id << ".\n";
+                std::cout << "Запись принята, регистрационный номер: " << record.id << "."
+                          << std::endl;
             } catch (const OperationCancelled&) {
-                std::cout << "Ввод текущей записи прерван.\n";
+                std::cout << "Ввод текущей записи прерван." << std::endl;
                 break;
             }
             if (!con::confirm("Ввести ещё одну запись?")) {
@@ -163,7 +162,7 @@ void createSourceFile() {
     }
     replaceFile(temporaryPath, cfg::SOURCE_FILE);
     std::cout << "Исходный файл «" << cfg::SOURCE_FILE << "» создан. Записей: " << enteredCount
-              << ".\n";
+              << "." << std::endl;
 }
 
 // Просмотр
@@ -179,7 +178,7 @@ void addRecord() {
     {
         RecordFile file(cfg::SOURCE_FILE, FileKind::Source, RecordFile::Mode::ReadWrite);
         Achievement record = inputAchievement();
-        std::cout << "\nПроверьте введённые данные:\n";
+        std::cout << std::endl << "Проверьте введённые данные:" << std::endl;
         printTableRow(record);
         if (!con::confirm("Сохранить запись?")) {
             throw OperationCancelled();
@@ -188,7 +187,7 @@ void addRecord() {
         record.id = newId;
         file.append(record);  // дописываем в конец, остальные записи не трогаем
     }
-    std::cout << "Запись добавлена. Регистрационный номер: " << newId << ".\n";
+    std::cout << "Запись добавлена. Регистрационный номер: " << newId << "." << std::endl;
     if (con::confirm("Показать содержимое исходного файла?")) {
         viewSourceFile();
     }
@@ -202,7 +201,7 @@ void editRecord() {
     {
         RecordFile file(cfg::SOURCE_FILE, FileKind::Source, RecordFile::Mode::ReadWrite);
         if (countActiveRecords(file) == 0) {
-            std::cout << "Файл не содержит записей.\n";
+            std::cout << "Файл не содержит записей." << std::endl;
             return;
         }
         const std::size_t position =
@@ -210,10 +209,10 @@ void editRecord() {
         Achievement record = file.read(position);
         showRecord(record);
 
-        std::cout << "Поля записи:\n";
+        std::cout << "Поля записи:" << std::endl;
         for (int fieldNumber = 1; fieldNumber <= FIELD_COUNT; ++fieldNumber) {
             std::cout << " " << fieldNumber << " — " << fieldName(static_cast<Field>(fieldNumber))
-                      << "\n";
+                      << std::endl;
         }
         const int fieldNumber =
             con::readInt("Номер поля для изменения (0 — отмена): ", 0, FIELD_COUNT);
@@ -229,7 +228,7 @@ void editRecord() {
             isSignatureReset = true;
         }
 
-        std::cout << "\nЗапись после изменения:\n";
+        std::cout << std::endl << "Запись после изменения:" << std::endl;
         showRecord(record);
         if (!con::confirm("Изменить запись?")) {
             throw OperationCancelled();
@@ -241,7 +240,7 @@ void editRecord() {
     if (isSignatureReset) {
         std::cout << " Подпись записи сброшена.";
     }
-    std::cout << "\n";
+    std::cout << std::endl;
     if (con::confirm("Показать содержимое исходного файла?")) {
         viewSourceFile();
     }
@@ -254,7 +253,7 @@ void deleteRecord() {
     {
         RecordFile file(cfg::SOURCE_FILE, FileKind::Source, RecordFile::Mode::ReadWrite);
         if (countActiveRecords(file) == 0) {
-            std::cout << "Файл не содержит записей.\n";
+            std::cout << "Файл не содержит записей." << std::endl;
             return;
         }
         const std::size_t position =
@@ -264,13 +263,11 @@ void deleteRecord() {
         if (!con::confirm("Удалить запись?")) {
             throw OperationCancelled();
         }
-        // Удаление логическое: запись остаётся в файле, но получает признак удаления
-        // и больше не показывается при просмотре, поиске, сортировке и фильтрации.
         record.isDeleted = 1;
         file.write(position, record);
         deletedId = record.id;
     }
-    std::cout << "Запись №" << deletedId << " удалена.\n";
+    std::cout << "Запись №" << deletedId << " удалена." << std::endl;
     if (con::confirm("Показать содержимое исходного файла?")) {
         viewSourceFile();
     }
@@ -291,11 +288,10 @@ void searchByStudentId() {
         if (error.empty()) {
             break;
         }
-        std::cout << "Ошибка: " << error << ".\n";
+        std::cout << "Ошибка: " << error << "." << std::endl;
     }
 
     // Ключи сравниваются на точное совпадение строки.
-    // Файл просматривается последовательно, без загрузки в массив.
     std::size_t foundCount = 0;
     for (std::size_t position = 0; position < file.recordCount(); ++position) {
         const Achievement record = file.read(position);
@@ -311,17 +307,17 @@ void searchByStudentId() {
         }
     }
     if (foundCount == 0) {
-        std::cout << "Записи с номером зачётной книжки «" << searchKey << "» не найдены.\n";
+        std::cout << "Записи с номером зачётной книжки «" << searchKey << "» не найдены."
+                  << std::endl;
     } else {
         con::printRule(100);
-        std::cout << "Найдено записей: " << foundCount << "\n";
+        std::cout << "Найдено записей: " << foundCount << std::endl;
     }
 }
 
 // Сортировка
 
 // Сравнение двух записей по выбранному полю.
-// Результат меньше нуля — первая запись раньше, больше нуля — позже, ноль — равны.
 static int compareByField(const Achievement& first, const Achievement& second, int sortField) {
     switch (sortField) {
         case 1:
@@ -341,7 +337,6 @@ static int compareByField(const Achievement& first, const Achievement& second, i
 
 void sortRecords() {
     // Для сортировки записи загружаются в контейнер std::vector.
-    // Исходный файл при этом не изменяется.
     std::vector<Achievement> records;
     {
         RecordFile file(cfg::SOURCE_FILE, FileKind::Source, RecordFile::Mode::ReadOnly);
@@ -353,16 +348,17 @@ void sortRecords() {
         }
     }
     if (records.empty()) {
-        std::cout << "Файл не содержит записей.\n";
+        std::cout << "Файл не содержит записей." << std::endl;
         return;
     }
 
-    std::cout << "Поле сортировки: 1 — ФИО, 2 — группа, 3 — дата, 4 — баллы, 5 — уровень\n";
+    std::cout << "Поле сортировки: 1 — ФИО, 2 — группа, 3 — дата, 4 — баллы, 5 — уровень"
+              << std::endl;
     const int sortField = con::readInt("Поле (0 — отмена): ", 0, 5);
     if (sortField == 0) {
         throw OperationCancelled();
     }
-    std::cout << "Направление: 1 — по возрастанию, 2 — по убыванию\n";
+    std::cout << "Направление: 1 — по возрастанию, 2 — по убыванию" << std::endl;
     const int direction = con::readInt("Направление (0 — отмена): ", 0, 2);
     if (direction == 0) {
         throw OperationCancelled();
@@ -381,7 +377,8 @@ void sortRecords() {
         printTableRow(record);
     }
     con::printRule(100);
-    std::cout << "Отсортировано записей: " << records.size() << ". Исходный файл не изменён.\n";
+    std::cout << "Отсортировано записей: " << records.size() << ". Исходный файл не изменён."
+              << std::endl;
 }
 
 // Фильтрация
@@ -404,7 +401,7 @@ static int readConditionValue(const std::string& prompt, int maxValue) {
 
 static FilterCondition inputFilterCondition() {
     std::cout << "Условие: 1 — категория, 2 — уровень не ниже, 3 — баллы не меньше, "
-                 "4 — период дат, 5 — только подписанные\n";
+              << "4 — период дат, 5 — только подписанные" << std::endl;
     FilterCondition condition{};
     condition.type = con::readInt("Условие (0 — отмена): ", 0, 5);
     if (condition.type == 0) {
@@ -413,14 +410,21 @@ static FilterCondition inputFilterCondition() {
 
     if (condition.type == 1) {
         for (int category = 1; category <= CATEGORY_COUNT; ++category) {
-            std::cout << category << " — " << categoryName(category)
-                      << (category < CATEGORY_COUNT ? "; " : "\n");
+            if (category > 1) {
+                std::cout << "; ";
+            }
+            std::cout << category << " — " << categoryName(category);
         }
+        std::cout << std::endl;
         condition.value = readConditionValue("Категория (1–5, 0 — отмена): ", CATEGORY_COUNT);
     } else if (condition.type == 2) {
         for (int level = 1; level <= LEVEL_COUNT; ++level) {
-            std::cout << level << " — " << levelName(level) << (level < LEVEL_COUNT ? "; " : "\n");
+            if (level > 1) {
+                std::cout << "; ";
+            }
+            std::cout << level << " — " << levelName(level);
         }
+        std::cout << std::endl;
         condition.value = readConditionValue("Уровень не ниже (1–5, 0 — отмена): ", LEVEL_COUNT);
     } else if (condition.type == 3) {
         condition.value = readConditionValue("Баллы не меньше (1–100, 0 — отмена): ", MAX_POINTS);
@@ -431,7 +435,8 @@ static FilterCondition inputFilterCondition() {
             if (condition.dateTo >= condition.dateFrom) {
                 break;
             }
-            std::cout << "Ошибка: конец периода не может быть раньше начала. Повторите ввод.\n";
+            std::cout << "Ошибка: конец периода не может быть раньше начала. Повторите ввод."
+                      << std::endl;
         }
     }
     return condition;
@@ -458,7 +463,7 @@ static bool matchesCondition(const Achievement& record, const FilterCondition& c
 void filterRecords() {
     RecordFile file(cfg::SOURCE_FILE, FileKind::Source, RecordFile::Mode::ReadOnly);
     if (countActiveRecords(file) == 0) {
-        std::cout << "Файл не содержит записей.\n";
+        std::cout << "Файл не содержит записей." << std::endl;
         return;
     }
     const FilterCondition condition = inputFilterCondition();
@@ -477,10 +482,99 @@ void filterRecords() {
         ++selectedCount;
     }
     if (selectedCount == 0) {
-        std::cout << "Нет записей, удовлетворяющих условию.\n";
+        std::cout << "Нет записей, удовлетворяющих условию." << std::endl;
     } else {
         con::printRule(100);
-        std::cout << "Отобрано записей: " << selectedCount << "\n";
+        std::cout << "Отобрано записей: " << selectedCount << std::endl;
+    }
+}
+
+// Электронная подпись
+
+static std::string buildSignedText(const Achievement& record) {
+    return std::to_string(record.id) + "|" +
+           getText(record.studentId, STUDENT_ID_SIZE) + "|" +
+           getText(record.fullName, FULL_NAME_SIZE) + "|" +
+           getText(record.group, GROUP_SIZE) + "|" +
+           std::to_string(record.category) + "|" +
+           getText(record.title, TITLE_SIZE) + "|" +
+           std::to_string(record.level) + "|" +
+           dateToString(record.date) + "|" +
+           std::to_string(record.points);
+}
+
+void signRecord() {
+    const RsaKeys keys = sig::loadKeys();
+    RecordFile file(cfg::SOURCE_FILE, FileKind::Source, RecordFile::Mode::ReadWrite);
+    if (countActiveRecords(file) == 0) {
+        std::cout << "Файл не содержит записей." << std::endl;
+        return;
+    }
+    const std::size_t position =
+        chooseRecord(file, "Регистрационный номер записи для подписи (0 — отмена): ");
+    Achievement record = file.read(position);
+    showRecord(record);
+
+    const std::string question =
+        record.isSigned ? "Запись уже подписана. Подписать заново?" : "Подписать запись?";
+    if (!con::confirm(question)) {
+        throw OperationCancelled();
+    }
+
+    // Текст записи -> SHA-256 -> число h -> подпись.
+    const std::string signedText = buildSignedText(record);
+    const Digest digest = Sha256::hash(signedText);
+    const std::uint32_t hashNumber = sig::hashToNumber(digest, keys.modulus);
+    const std::uint32_t signatureValue = sig::signHash(hashNumber, keys);
+
+    record.signature = signatureValue;
+    record.isSigned = 1;
+    file.write(position, record);
+
+    std::cout << "Подписываемые данные: " << signedText << std::endl
+              << "SHA-256: " << toHex(digest) << std::endl
+              << "h = (первые 4 байта хеша) mod n = " << hashNumber << std::endl;
+    // Закрытый ключ d показываем только для учебных ключей.
+    if (keys.isEducational) {
+        std::cout << "s = h^d mod n = " << hashNumber << "^" << keys.privateExponent << " mod "
+                  << keys.modulus << " = " << signatureValue << std::endl;
+    } else {
+        std::cout << "s = h^d mod n = " << signatureValue << std::endl;
+    }
+    std::cout << "Запись №" << record.id << " подписана." << std::endl;
+}
+
+void verifyRecord() {
+    const RsaKeys keys = sig::loadKeys();
+    RecordFile file(cfg::SOURCE_FILE, FileKind::Source, RecordFile::Mode::ReadOnly);
+    if (countActiveRecords(file) == 0) {
+        std::cout << "Файл не содержит записей." << std::endl;
+        return;
+    }
+    const std::size_t position =
+        chooseRecord(file, "Регистрационный номер записи для проверки (0 — отмена): ");
+    const Achievement record = file.read(position);
+    showRecord(record);
+
+    if (!record.isSigned) {
+        std::cout << "Запись №" << record.id << " не подписана. Проверка невозможна." << std::endl;
+        return;
+    }
+
+    // h вычисляется заново по текущим полям записи и сравнивается с s^e mod n.
+    const Digest digest = Sha256::hash(buildSignedText(record));
+    const std::uint32_t hashNumber = sig::hashToNumber(digest, keys.modulus);
+    const std::uint32_t restoredHash =
+        sig::powerModulo(record.signature, keys.publicExponent, keys.modulus);
+
+    std::cout << "h (вычислен заново) = " << hashNumber << std::endl
+              << "s^e mod n = " << record.signature << "^" << keys.publicExponent << " mod "
+              << keys.modulus << " = " << restoredHash << std::endl;
+    if (restoredHash == hashNumber) {
+        std::cout << "РЕЗУЛЬТАТ: подпись действительна. Достижение подтверждено." << std::endl;
+    } else {
+        std::cout << "РЕЗУЛЬТАТ: подпись НЕДЕЙСТВИТЕЛЬНА. Данные записи изменены после "
+                  << "подписания или подпись создана другим ключом." << std::endl;
     }
 }
 

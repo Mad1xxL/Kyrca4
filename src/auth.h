@@ -1,7 +1,3 @@
-// auth.h — модуль проверки учётных данных.
-// Пароль в открытом виде нигде не хранится. В файле data/auth.dat лежат:
-// логин, случайная соль, число итераций и хеш PBKDF2-HMAC-SHA256(пароль, соль).
-// При входе хеш вычисляется заново и сравнивается с сохранённым.
 #pragma once
 
 #include <cstddef>
@@ -29,11 +25,11 @@ namespace auth {
 
 bool credentialsExist();
 
-// Проверки правил для логина и пароля. Пустая строка — значение верно.
+// Проверки правил для логина и пароля.
 std::string checkLogin(const std::string& login);
 std::string checkPassword(const std::string& password);
 
-// Сохраняет учётные данные: генерирует соль, вычисляет хеш, пишет файл.
+// Сохраняет учётные данные
 void saveCredentials(const std::string& login, const std::string& password);
 
 // true — логин и пароль верны. Бросает AuthError, если файл повреждён.
@@ -42,8 +38,7 @@ bool checkCredentials(const std::string& login, const std::string& password);
 // Диалог первичной настройки при первом запуске.
 void runFirstSetup();
 
-// Диалог входа: не более cfg::MAX_LOGIN_ATTEMPTS попыток.
-// Возвращает true при успешном входе.
+// Диалог входа
 bool runLogin();
 
 }

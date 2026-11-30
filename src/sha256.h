@@ -1,7 +1,3 @@
-// sha256.h — хеш-функция SHA-256 (FIPS 180-4), HMAC-SHA256 (RFC 2104)
-// и PBKDF2-HMAC-SHA256 (RFC 8018).
-// Используется для хеширования пароля через PBKDF2 (модуль auth),
-// позже — для хеширования записи перед электронной подписью.
 #pragma once
 
 #include <array>
@@ -19,7 +15,7 @@ class Sha256 {
 public:
     Sha256();
 
-    // Добавить очередную порцию данных (можно вызывать несколько раз).
+    // Добавить очередную порцию данных.
     void update(const std::uint8_t* data, std::size_t length);
     void update(const std::string& text);
 
@@ -42,8 +38,6 @@ private:
 Digest hmacSha256(const std::vector<std::uint8_t>& key, const std::vector<std::uint8_t>& message);
 
 // PBKDF2-HMAC-SHA256: многократное хеширование пароля с солью.
-// Возвращает 32 байта (один блок). Большое число итераций замедляет
-// подбор пароля перебором.
 Digest pbkdf2Sha256(const std::string& password, const std::vector<std::uint8_t>& salt,
                     std::uint32_t iterations);
 

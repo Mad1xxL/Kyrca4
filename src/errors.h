@@ -1,6 +1,3 @@
-// errors.h — классы исключений программы.
-// Все ожидаемые ошибки наследуются от AppError. Меню перехватывает их
-// и сообщает, какая операция не выполнена и почему
 #pragma once
 
 #include <stdexcept>
@@ -29,7 +26,7 @@ public:
     explicit FileWriteError(const std::string& message) : AppError(message) {}
 };
 
-// Файл не соответствует формату (чужой или повреждённый).
+// Файл не соответствует формату.
 class FileFormatError : public AppError {
 public:
     explicit FileFormatError(const std::string& message) : AppError(message) {}
@@ -51,4 +48,10 @@ public:
 class AuthError : public AppError {
 public:
     explicit AuthError(const std::string& message) : AppError(message) {}
+};
+
+// Ошибка электронной подписи: нет ключей, неверные параметры RSA.
+class CryptoError : public AppError {
+public:
+    explicit CryptoError(const std::string& message) : AppError(message) {}
 };

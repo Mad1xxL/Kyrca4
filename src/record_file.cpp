@@ -1,4 +1,3 @@
-// record_file.cpp — чтение и запись бинарных файлов с записями.
 #include "record_file.h"
 
 #include <cstring>

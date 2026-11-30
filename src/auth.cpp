@@ -1,4 +1,3 @@
-// auth.cpp — первичная настройка и проверка учётных данных.
 #include "auth.h"
 
 #include <cctype>
@@ -68,8 +67,7 @@ static std::vector<std::uint8_t> generateSalt() {
     return salt;
 }
 
-// Сравнение хешей за одинаковое время, независимо от того, в каком байте
-// первое различие. Так по времени ответа нельзя угадать часть хеша.
+// Сравнение хешей
 static bool hashesEqual(const std::uint8_t* first, const std::uint8_t* second, std::size_t length) {
     std::uint8_t difference = 0;
     for (std::size_t index = 0; index < length; ++index) {
@@ -91,7 +89,7 @@ void saveCredentials(const std::string& login, const std::string& password) {
     const Digest passwordHash = pbkdf2Sha256(password, salt, credentials.iterations);
     std::memcpy(credentials.passwordHash, passwordHash.data(), PASSWORD_HASH_SIZE);
 
-    // Пишем во временный файл и только потом заменяем основной.
+    // Пишем во временный файл и потом заменяем основной.
     const std::string temporaryPath = cfg::AUTH_FILE + ".tmp";
     {
         std::ofstream output(temporaryPath, std::ios::binary | std::ios::trunc);
@@ -140,10 +138,11 @@ bool checkCredentials(const std::string& login, const std::string& password) {
 }
 
 void runFirstSetup() {
-    std::cout << "\nУчётные данные не настроены. Выполняется первичная настройка.\n"
-              << "Логин: 3–31 символ (латинские буквы, цифры, «_»).\n"
+    std::cout << std::endl << "Учётные данные не настроены. Выполняется первичная настройка."
+              << std::endl
+              << "Логин: 3–31 символ (латинские буквы, цифры, «_»)." << std::endl
               << "Пароль: не менее " << PASSWORD_MIN_LENGTH
-              << " символов, хотя бы одна буква и одна цифра.\n";
+              << " символов, хотя бы одна буква и одна цифра." << std::endl;
 
     std::string login;
     while (true) {
@@ -152,7 +151,7 @@ void runFirstSetup() {
         if (error.empty()) {
             break;
         }
-        std::cout << "Ошибка: " << error << ".\n";
+        std::cout << "Ошибка: " << error << "." << std::endl;
     }
 
     std::string password;
@@ -160,28 +159,28 @@ void runFirstSetup() {
         password = con::readPassword("Придумайте пароль: ");
         const std::string error = checkPassword(password);
         if (!error.empty()) {
-            std::cout << "Ошибка: " << error << ".\n";
+            std::cout << "Ошибка: " << error << "." << std::endl;
             continue;
         }
         const std::string repeatedPassword = con::readPassword("Повторите пароль: ");
         if (repeatedPassword != password) {
-            std::cout << "Ошибка: пароли не совпадают. Повторите ввод.\n";
+            std::cout << "Ошибка: пароли не совпадают. Повторите ввод." << std::endl;
             continue;
         }
         break;
     }
 
     saveCredentials(login, password);
-    std::cout << "Учётные данные сохранены. Теперь выполните вход.\n";
+    std::cout << "Учётные данные сохранены. Теперь выполните вход." << std::endl;
 }
 
 bool runLogin() {
-    std::cout << "\n--- Вход в систему ---\n";
+    std::cout << std::endl << "--- Вход в систему ---" << std::endl;
     for (int attempt = 1; attempt <= cfg::MAX_LOGIN_ATTEMPTS; ++attempt) {
         const std::string login = con::readLine("Логин: ");
         const std::string password = con::readPassword("Пароль: ");
         if (checkCredentials(login, password)) {
-            std::cout << "Вход выполнен. Добро пожаловать, " << login << "!\n";
+            std::cout << "Вход выполнен. Добро пожаловать, " << login << "!" << std::endl;
             return true;
         }
         const int attemptsLeft = cfg::MAX_LOGIN_ATTEMPTS - attempt;
@@ -189,9 +188,9 @@ bool runLogin() {
         if (attemptsLeft > 0) {
             std::cout << " Осталось попыток: " << attemptsLeft << ".";
         }
-        std::cout << "\n";
+        std::cout << std::endl;
     }
-    std::cout << "Превышено число попыток входа. Доступ к записям закрыт.\n";
+    std::cout << "Превышено число попыток входа. Доступ к записям закрыт." << std::endl;
     return false;
 }
 

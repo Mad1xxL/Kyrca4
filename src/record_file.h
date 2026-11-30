@@ -1,5 +1,3 @@
-// record_file.h — модуль чтения и записи бинарных файлов с записями.
-
 #pragma once
 
 #include <cstddef>
@@ -28,8 +26,7 @@ struct FileHeader {
 
 const std::uint32_t FILE_FORMAT_VERSION = 1;
 
-// Открытый файл записей. Файл открывается в конструкторе и закрывается
-// в деструкторе, поэтому после выхода из функции он всегда закрыт.
+// Открытый файл записей
 class RecordFile {
 public:
     enum class Mode { ReadOnly, ReadWrite };
@@ -69,7 +66,7 @@ void replaceFile(const std::string& temporaryPath, const std::string& targetPath
 
 bool fileExists(const std::string& path);
 
-// Удаляет файл, если он есть (ошибки игнорируются). Для временных файлов.
+// Удаляет файл, если он есть. Для временных файлов.
 void removeFileQuietly(const std::string& path);
 
 // Создаёт каталог data, если его нет.

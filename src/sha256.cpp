@@ -1,5 +1,3 @@
-// sha256.cpp — реализация SHA-256, HMAC-SHA256 и PBKDF2-HMAC-SHA256.
-// Обозначения функций (Ch, Maj, Σ0, Σ1, σ0, σ1) взяты из FIPS 180-4.
 #include "sha256.h"
 
 #include <cstring>
@@ -77,7 +75,7 @@ void Sha256::processBlock(const std::uint8_t* block) {
                               smallSigma0(schedule[wordIndex - 15]) + schedule[wordIndex - 16];
     }
 
-    // 2. Рабочие переменные. В стандарте они обозначены буквами a..h.
+    // 2. Рабочие переменные. В стандарте они обозначены буквами.
     std::uint32_t varA = hashValues[0];
     std::uint32_t varB = hashValues[1];
     std::uint32_t varC = hashValues[2];
@@ -131,7 +129,6 @@ void Sha256::update(const std::string& text) {
 
 Digest Sha256::finish() {
     // Длина сообщения в битах записывается в конец как 64-битное число
-    // (старшая и младшая 32-битные половины).
     const std::uint32_t bitLengthHigh = static_cast<std::uint32_t>(totalBytes >> 29);
     const std::uint32_t bitLengthLow = static_cast<std::uint32_t>(totalBytes << 3);
 

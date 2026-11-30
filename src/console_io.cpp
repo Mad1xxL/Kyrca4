@@ -1,4 +1,3 @@
-// console_io.cpp — реализация ввода-вывода консоли.
 #include "console_io.h"
 
 #include <cctype>
@@ -45,7 +44,7 @@ std::string readLine(const std::string& prompt) {
     return trim(line);
 }
 
-// Строка → целое число. Только цифры (и минус в начале), не больше 9 цифр.
+// Строка -> целое число. Только цифры, не больше 9 цифр.
 static bool convertToInt(const std::string& text, int& result) {
     std::size_t position = 0;
     bool isNegative = false;
@@ -78,10 +77,10 @@ int readInt(const std::string& prompt, int minValue, int maxValue,
             return value;
         }
         if (!errorMessage.empty()) {
-            std::cout << errorMessage << "\n";
+            std::cout << errorMessage << std::endl;
         } else {
             std::cout << "Ошибка: ожидается целое число от " << minValue << " до "
-                      << maxValue << ". Повторите ввод.\n";
+                      << maxValue << ". Повторите ввод." << std::endl;
         }
     }
 }
@@ -115,7 +114,7 @@ std::string readPassword(const std::string& prompt) {
         password.push_back(static_cast<char>(keyCode));
         std::cout << '*';
     }
-    std::cout << "\n";
+    std::cout << std::endl;
     return password;
 #else
     if (!isatty(STDIN_FILENO)) {
@@ -134,7 +133,7 @@ std::string readPassword(const std::string& prompt) {
     const bool isRead = static_cast<bool>(std::getline(std::cin, password));
 
     tcsetattr(STDIN_FILENO, TCSANOW, &oldSettings);  // эхо возвращаем всегда
-    std::cout << "\n";
+    std::cout << std::endl;
     if (!isRead) {
         throw InputClosed();
     }
@@ -151,7 +150,7 @@ bool confirm(const std::string& question) {
         if (answer == "н" || answer == "Н" || answer == "нет" || answer == "0") {
             return false;
         }
-        std::cout << "Ошибка: введите «д» (да) или «н» (нет).\n";
+        std::cout << "Ошибка: введите «д» (да) или «н» (нет)." << std::endl;
     }
 }
 
@@ -177,7 +176,7 @@ std::size_t textLength(const std::string& text) {
 }
 
 void printRule(std::size_t width, char symbol) {
-    std::cout << std::string(width, symbol) << "\n";
+    std::cout << std::string(width, symbol) << std::endl;
 }
 
 }

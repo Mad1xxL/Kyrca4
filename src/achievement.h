@@ -1,14 +1,10 @@
-// achievement.h — описание записи о достижении, проверка полей, ввод и вывод.
-// Все записи имеют фиксированный размер, поэтому запись номер index лежит
-// в файле по смещению «заголовок + index * sizeof(Achievement)».
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
 #include <string>
 
-// Размеры текстовых полей в байтах (с учётом завершающего нуля).
-// В UTF-8 русская буква занимает 2 байта, поэтому буфер взят с запасом.
+// Размеры текстовых полей в байтах
 const std::size_t STUDENT_ID_SIZE = 12;
 const std::size_t FULL_NAME_SIZE = 128;
 const std::size_t GROUP_SIZE = 24;
@@ -41,8 +37,7 @@ enum class Field {
 };
 const int FIELD_COUNT = 8;
 
-// pack(1) отключает выравнивание: структура лежит в файле байт в байт,
-// без пустых промежутков между полями.
+// pack(1) отключает выравнивание
 #pragma pack(push, 1)
 
 struct Date {
@@ -79,8 +74,6 @@ void setText(char* destination, std::size_t destinationSize, const std::string& 
 std::string getText(const char* source, std::size_t sourceSize);
 
 // Проверка значений полей
-// Каждая функция возвращает пустую строку, если значение верно,
-// иначе — текст ошибки для пользователя.
 
 std::string checkStudentId(const std::string& text);
 std::string checkFullName(const std::string& text);
@@ -88,20 +81,17 @@ std::string checkGroup(const std::string& text);
 std::string checkTitle(const std::string& text);
 std::string checkDate(const std::string& text, Date& resultDate);
 
-// Проверка записи, прочитанной из файла: строки завершены нулём,
-// числовые поля в допустимых диапазонах. false — запись повреждена.
+// Проверка записи, прочитанной из файла
 bool isRecordIntact(const Achievement& record);
 
 // Ввод с клавиатуры 
-
-// Пустая запись (все байты нулевые).
+// Пустая запись
 Achievement makeEmptyAchievement();
 
-// Ввод всех полей новой записи. Ввод «0» в любом поле отменяет операцию
-// (бросается OperationCancelled). Регистрационный номер не заполняется.
+// Ввод всех полей новой записи.
 Achievement inputAchievement();
 
-// Ввод одного поля записи (используется при добавлении и изменении).
+// Ввод одного поля записи 
 void inputField(Achievement& record, Field field);
 
 // Вывод 

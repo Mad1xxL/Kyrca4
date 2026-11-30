@@ -1,4 +1,3 @@
-// main.cpp — точка входа: заставка, вход в систему, главное меню.
 #include <iostream>
 
 #include "app_menu.h"
@@ -18,18 +17,19 @@ int main() {
         if (!auth::credentialsExist()) {
             auth::runFirstSetup();
         }
-        // Без успешного входа меню не открывается.
+
         if (!auth::runLogin()) {
             return 1;
         }
         runMainMenu();
     } catch (const InputClosed&) {
-        std::cout << "\nВвод завершён. Работа программы прекращена.\n";
+        std::cout << std::endl << "Ввод завершён. Работа программы прекращена." << std::endl;
     } catch (const AppError& error) {
-        std::cout << "Ошибка: " << error.what() << ".\nРабота программы прекращена.\n";
+        std::cout << "Ошибка: " << error.what() << "." << std::endl
+                  << "Работа программы прекращена." << std::endl;
         return 1;
     } catch (const std::exception& error) {
-        std::cout << "Непредвиденная ошибка: " << error.what() << "\n";
+        std::cout << "Непредвиденная ошибка: " << error.what() << std::endl;
         return 1;
     }
     return 0;
